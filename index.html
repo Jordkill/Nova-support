@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contacter l’équipe Nova</title>
+<style>
+:root{--bg:#0b0b12;--card:#14141f;--line:#262636;--text:#f2f2f8;--muted:#9a9ab0;--violet:#b9a4ff;--pink:#ff4fa3}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(900px 500px at 50% -10%,#241a4a 0%,var(--bg) 60%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.card{width:100%;max-width:480px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:32px 28px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.brand{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:6px}
+.logo{width:48px;height:48px;border-radius:12px;background:var(--violet);color:#0b0b12;display:grid;place-items:center;font-weight:800;font-size:28px}
+.name{font-size:30px;font-weight:700;letter-spacing:-.5px}
+.name i{color:var(--pink);font-style:normal}
+h1{font-size:18px;text-align:center;margin:14px 0 4px}
+p.sub{text-align:center;color:var(--muted);font-size:14px;margin:0 0 22px}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input,textarea,select{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#0e0e17;color:var(--text);font:inherit;outline:none;transition:border .15s}
+input:focus,textarea:focus,select:focus{border-color:var(--violet)}
+textarea{min-height:130px;resize:vertical}
+button{width:100%;margin-top:20px;padding:14px;border:0;border-radius:10px;background:var(--violet);color:#0b0b12;font:inherit;font-weight:700;cursor:pointer;transition:transform .1s,opacity .15s}
+button:hover{opacity:.92}button:active{transform:scale(.98)}button:disabled{opacity:.5;cursor:wait}
+.hp{position:absolute;left:-9999px;opacity:0}
+#status{margin-top:16px;padding:12px 14px;border-radius:10px;font-size:14px;display:none}
+#status.ok{display:block;background:#12301f;color:#7ee2a8}
+#status.err{display:block;background:#3a1522;color:#ff93b0}
+#status a{color:inherit;text-decoration:underline}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand">
+    <div class="logo">N</div>
+    <div class="name">nova<i>.</i></div>
+  </div>
+  <h1>Contacter l’équipe Nova</h1>
+  <p class="sub">Une question, une idée, un souci ? Écris-nous, on te répond vite.</p>
+
+  <form id="f" novalidate>
+    <label for="nom">Ton nom ou pseudo</label>
+    <input id="nom" name="name" required maxlength="80" placeholder="Ex : Alex">
+
+    <label for="email">Ton adresse mail (pour te répondre)</label>
+    <input id="email" name="email" type="email" required maxlength="120" placeholder="toi@exemple.com">
+
+    <label for="sujet">Sujet</label>
+    <select id="sujet" name="subject_type">
+      <option>Question</option>
+      <option>Suggestion</option>
+      <option>Bug / problème</option>
+      <option>Partenariat</option>
+      <option>Autre</option>
+    </select>
+
+    <label for="msg">Message</label>
+    <textarea id="msg" name="message" required maxlength="3000" placeholder="Écris ton message ici…"></textarea>
+
+    <input class="hp" type="text" name="_honey" tabindex="-1" autocomplete="off">
+
+    <button id="btn" type="submit">Envoyer le mail</button>
+  </form>
+  <div id="status" role="status"></div>
+</main>
+
+<script>
+const TO = "NovaOfficiel66347@proton.me";
+const f = document.getElementById("f"), btn = document.getElementById("btn"), st = document.getElementById("status");
+
+function show(cls, html){ st.className = cls; st.innerHTML = html; }
+
+f.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(f));
+  if (d._honey) return;
+  if (!d.name.trim() || !d.message.trim() || !/^\S+@\S+\.\S+$/.test(d.email)) {
+    show("err", "Remplis ton nom, une adresse mail valide et ton message.");
+    return;
+  }
+  btn.disabled = true; btn.textContent = "Envoi…"; st.className = "";
+  const subject = "[Nova] " + d.subject_type + " – " + d.name;
+  try {
+    const r = await fetch("https://formsubmit.co/ajax/" + TO, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({
+        name: d.name, email: d.email, message: d.message,
+        _subject: subject, _replyto: d.email, _template: "table", _captcha: "false"
+      })
+    });
+    const j = await r.json();
+    if (!r.ok || String(j.success) !== "true") throw new Error(j.message || "Erreur");
+    show("ok", "Message envoyé ✓ Merci, l’équipe Nova te répondra bientôt.");
+    f.reset();
+  } catch (err) {
+    const body = "Nom : " + d.name + "\nMail : " + d.email + "\n\n" + d.message;
+    const href = "mailto:" + TO + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+    show("err", "L’envoi automatique a échoué. <a href=\"" + href + "\">Clique ici pour l’envoyer avec ton application mail</a>.");
+  } finally {
+    btn.disabled = false; btn.textContent = "Envoyer le mail";
+  }
+});
+</script>
+</body>
+</html>
